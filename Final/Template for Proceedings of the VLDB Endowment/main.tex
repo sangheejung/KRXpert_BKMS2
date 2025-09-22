@@ -1,0 +1,370 @@
+
+% VLDB template version of 2020-08-03 enhances the ACM template, version 1.7.0:
+% https://www.acm.org/publications/proceedings-template
+% The ACM Latex guide provides further information about the ACM template
+
+\documentclass[sigconf, nonacm]{acmart}
+\usepackage{multirow}
+%% The following content must be adapted for the final version
+% paper-specific
+\newcommand\vldbdoi{XX.XX/XXX.XX}
+\newcommand\vldbpages{XXX-XXX}
+% issue-specific
+\newcommand\vldbvolume{14}
+\newcommand\vldbissue{1}
+\newcommand\vldbyear{2020}
+% should be fine as it is
+\newcommand\vldbauthors{\authors}
+\newcommand\vldbtitle{\shorttitle} 
+% leave empty if no availability url should be set
+\newcommand\vldbavailabilityurl{URL_TO_YOUR_ARTIFACTS}
+% whether page numbers should be shown or not, use 'plain' for review versions, 'empty' for camera ready
+\newcommand\vldbpagestyle{plain} 
+
+\begin{document}
+\title{KRXpert: KRX Regulation Chatbot}
+
+%%
+%% The "author" command and its associated commands are used to define the authors and their affiliations.
+\author{Jongmin Kim}
+\affiliation{%
+  \institution{Graduate School of Data Science, Seoul National University}
+}
+\email{cyclesupers@snu.ac.kr}
+
+\author{Jinkwan Jang}
+\affiliation{%
+  \institution{Graduate School of Data Science, Seoul National University}
+}
+\email{jkjang22@snu.ac.kr}
+
+\author{Hyunah Jang}
+\affiliation{%
+  \institution{Graduate School of Data Science, Seoul National University}
+}
+\email{jhyunah@snu.ac.kr}
+
+\author{Sanghee Jung}
+\affiliation{%
+  \institution{Graduate School of Data Science, Seoul National University}
+}
+\email{rtumaguro@snu.ac.kr}
+
+\author{Wonguk Cho}
+\affiliation{%
+  \institution{Graduate School of Data Science, Seoul National University}
+}
+\email{wongukcho@snu.ac.kr}
+
+
+%%
+%% The abstract is a short summary of the work to be presented in the
+%% article.
+
+
+   
+\begin{abstract}
+This paper introduces KRXpert, a novel application designed to enhance the comprehension of financial market regulations, specifically targeting the Korea Exchange (KRX). Due to the complexity and specificity of regulatory documents, professionals and participants in financial markets often struggle with accurate information retrieval. KRXpert employs the Retrieval-Augmented Generation (RAG) model to extract and process information from the official KRX website, aiding in precise information retrieval and reducing the incidence of erroneous or generalized responses common in language models like GPT. The application segments documents into manageable chunks, using GPT to locate relevant sections and provide contextualized answers. The efficacy of KRXpert is highlighted through a quantitative analysis, where it significantly outperforms GPT-4 in answering true/false questions based on KRX regulations. Despite its higher accuracy, KRXpert's limitations in referencing and interpretation are acknowledged and solutions for improvement are proposed. Overall, KRXpert demonstrates potential in specialized information retrieval, with implications for broader applications in law-related fields.
+\end{abstract}
+
+\maketitle
+
+% \begin{comment}
+%%% do not modify the following VLDB block %%
+%%% VLDB block start %%%
+\pagestyle{\vldbpagestyle}
+\begin{comment}
+\begingroup\small\noindent\raggedright\textbf{PVLDB Reference Format:}\\
+\vldbauthors. \vldbtitle. PVLDB, \vldbvolume(\vldbissue): \vldbpages, \vldbyear.\\
+\href{https://doi.org/\vldbdoi}{doi:\vldbdoi}
+\endgroup
+\begingroup
+\renewcommand\thefootnote{}\footnote{\noindent
+This work is licensed under the Creative Commons BY-NC-ND 4.0 International License. Visit \url{https://creativecommons.org/licenses/by-nc-nd/4.0/} to view a copy of this license. For any use beyond those covered by this license, obtain permission by emailing \href{mailto:info@vldb.org}{info@vldb.org}. Copyright is held by the owner/author(s). Publication rights licensed to the VLDB Endowment. \\
+\raggedright Proceedings of the VLDB Endowment, Vol. \vldbvolume, No. \vldbissue\ %
+ISSN 2150-8097. \\
+\href{https://doi.org/\vldbdoi}{doi:\vldbdoi} \\
+}\addtocounter{footnote}{-1}\endgroup
+%%% VLDB block end %%%
+
+%%% do not modify the following VLDB block %%
+%%% VLDB block start %%%
+\ifdefempty{\vldbavailabilityurl}{}{
+\vspace{.3cm}
+\begingroup\small\noindent\raggedright\textbf{PVLDB Artifact Availability:}\\
+The source code, data, and/or other artifacts have been made available at \url{\vldbavailabilityurl}.
+\endgroup
+}
+%%% VLDB block end %%%
+\end{comment}
+
+\section{Introduction}
+Regulation commonly poses challenges in terms of navigation and comprehension, owing to its intricate document structure and contextual expressions. Despite these complexities, when precision is important, it is imperative that we thoroughly examine the regulatory document.
+
+	There are no exceptions within the financial market regulation. Even seasoned professionals in the financial domain experience moments of complexity in referencing regulatory details, indicating the inherent difficulty of the task~\cite{schwarcz2009regulating}. Participants in financial markets might be exhausted from exploring the legal documents or looking into abundant inaccurate and unorganized information. 
+ 
+	To address this challenge, we have developed an application designed to assist investors in the Korean market; KRXpert. The Korea Exchange (KRX) stands as the exclusive operator of securities exchanges in Korea. When queried with specific details outlined in KRX regulations, GPT~\cite{brown2020language} tends to provide general information pertaining to global financial markets rather than specific details about the targeted KRX market. Furthermore, even when an answer is generated, GPT encounters challenges in providing the exact source reference for the information.
+ 
+	In contrast, KRXpert employed the RAG (Retrieval - augmented generation) model, a language model architecture that combines elements of retrieval and generation to improve the performance of natural language tasks~\cite{lewis2020retrieval}. RAG model is designed to access and retrieve information from external knowledge and use it to improve the quality of its generated responses. By using RAG model, KRXpert enhanced the regulation knowledge from official documentation in KRX homepage.  The documents are segmented into chunks by the sub-index section, and GPT assists in locating the relevant segments and formulates precise answers with augmented contextual information.
+ 
+	KRXpert aims to facilitate efficient information retrieval within the official KRX Regulations for individuals even without specialized expertise. The primary challenge of hallucination inherent in ChatGPT~\cite{bang2023multitask} can be mitigated, fostering user confidence through the inclusion of verifiable references extracted from authoritative documents. In terms of scalability, this service can be expanded to encompass other law-related applications.
+
+\section{Core Structural Elements}
+\subsection{Overview}
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=0.85\linewidth]{rag.pdf}
+  \caption{Architectural design}
+  \label{fig:architecture}
+\end{figure}
+
+\autoref{fig:architecture} provides a concise schematic representation of the overall architecture of KRXpert. First, preprocess the English-language PDFs containing regulations and enforcement rules provided by KRX to construct a text-based database. When a user queries about KRX regulations, the retriever references both the user's query and the table of contents of KRX regulations to identify relevant regulations. It then retrieves these regulations from the database. This process may occur iteratively multiple times, especially when it is deemed necessary to check enforcement rules in addition to obtaining answers to the query. The retrieved relevant legal articles and the initial user query are concatenated and appropriately engineered for prompt construction, and these are then input into the language model. In this case, ChatGPT 3.5 is utilized as the language model. The response generated by the language model is provided to the user as an answer to the original query.
+
+\subsection{Database Construction}
+To make KRXpert refer to regulations and enforcement rules, corresponding pdf documents should be structurized and contained in the database. A single document includes a cover, a table of contents and actual contents, but the only necessary part is the part of contents. Also, the content of document has a hierarchy such as chapters, sections and articles. Chapters and sections are just representing groups of similar articles and article indices can be the unique identifier between the contents. These features require data cleaning before inserting the documents to database. There are two core methods to separate the whole document into each article, which are filtering page numbers and splitting texts into article units. The overall procedures of constructing database is as \autoref{fig:dbcon}.
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=0.75\linewidth]{figures/dbcon.png}
+  \caption{Overall procedures of constructing database.}
+  \label{fig:dbcon}
+\end{figure}
+
+First of all, we use ‘langchain’ library to convert the regulation (or enforcement rules) pdf file to a sequence of texts including every single character. This sequence includes page numbers as well, and sometimes they are located in the middle of the content as \autoref{fig:pagenum}. These page numbers can have an adverse effect on the semantic of content, for example, there is a case where a page number intervenes the location of some quantity. To handle these situations, a function of deleting page numbers must be implemented. We noticed that page numbers are always followed by two new-line characters (`\textbackslash n\textbackslash n'), so we split the texts according to these characters. Then, in order of numbers from 1, we detect digits of corresponding page number for each splitted text sequence and delete it. There can be an exception of some number other than page number is the same as current page number now looking for while scanning the document, but we consider those coincidences would be extremely rare. After deleting the page numbers, the revised text is appended to a text list to reconstruct the whole document.
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=0.75\linewidth]{figures/pagenum.png}
+  \caption{An example of intervening page number.}
+  \label{fig:pagenum}
+\end{figure}
+
+The second method is for splitting text while excluding titles of unnecessary parts. The unnecessary titles are the cover, table of contents, title of each chapter and section as you can see in \autoref{fig:unnec}. Also, we should distinguish the starting point of each article. Fortunately, because every part has its own pattern, we use delimiters and corresponding regular expressions to detect each part. The delimiter and regular expression for each part is as \autoref{tab:regexp}. With these patterns and the text sequence of document of all page numbers eliminated, we define a function for splitting text by importing ‘re’ library to detect patterns. The function recursively splits the whole document into more fine-grained part – from chapter to article – by detecting each pattern. In particular, if the current pattern(e.g., regular expression of a chapter) is detected, the function tries to looking for any pattern following next so that texts between two detected patterns will be popped out. Then the function does this process for each pattern, three times in total, to make separated subsets of the document. We only use the subset of articles, and each element of this subset contains exactly one unique article.
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=0.75\linewidth]{figures/unnec.png}
+  \caption{An example of unnecessary title.}
+  \label{fig:unnec}
+\end{figure}
+
+\begin{table}[h]% h asks to places the floating element [h]ere.
+  \caption{Delimiter and Regular Expression of each part.}
+  \label{tab:regexp}
+  \begin{tabular}{ccc}
+    \toprule
+    Part & Delimiter & Regular Expression\\
+    \midrule
+    Chapter & CHAPTER &\begin{tabular}{@{}c@{}}(CHAPTER [IVX]+[.])|(ADDENDA)| \\ (APPENDUM)\end{tabular}\\
+    Section & Section & Section [0-9]+(-[0-9]+)*[.]\\
+    Article & § & §[0-9]+(-[0-9]+)*[.]\\
+    
+  \bottomrule
+\end{tabular}
+\end{table}
+Finally, to structurize this article list as relational data, we define a parsing function with the patterns of article index and title. After parsing each article into index, title and content, the function imports ‘pandas’ library and sets each parsed element as a column. This pandas dataframe can be easily exported to csv file for constructing database. We use PostgreSQL to store and manage the parsed articles. The final constructed database is as in \autoref{fig:db}. The ‘MB’ of ‘doc’ column stands for the ‘document’ of ‘Market Business’ regulation.
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=0.95\linewidth]{figures/db.png}
+  \caption{Final database of articles.}
+  \label{fig:db}
+\end{figure}
+
+\subsection{Relevant Context Retrieval}
+The initial step in responding to a user's query involves the strategic retrieval of relevant articles essential for crafting an accurate and relevant answer. This approach is crucial, as it is both impractical and inefficient to look up an entire book of regulations for a response tailored to a specific inquiry related to a particular article. To address this challenge, we employ GPT-3.5 as our retrieval tool. We provide it with the 'Table of Contents' of the 'KOSPI Market Business Regulation' as a context, enabling it to identify and rank the most relevant articles (top $K$ articles) that align with the user's query. This process is further refined through the use of sophisticated prompt engineering and post-processing techniques, which aid in generating a sequence of article indices arranged according to their relevance as an output.
+
+However, the 'Table of Contents' primarily comprises only the titles of each article, which can limit the precision of retrieval based on the specificity of these titles (see 3.1 Evaluation for the experimental results). To enhance the accuracy and quality of our retrieval process, we can consider creating an augmented version of the 'Table of Contents'. This enhanced version would include more detailed descriptions of each article, thus facilitating more accurate and relevant retrieval. Additionally, our experiments indicate that increasing the parameter $K$ — the number of top articles selected — can potentially enhance performance. However, this improvement is subject to the limitations of the model's capacity, particularly in terms of the volume of articles it can process as context at any given time. Here, we fix the value of $K$ to be $3$.
+
+
+\subsection{Augmented Prompt Formulation}
+
+
+Receiving the recommended list of related regulation indexes, KRXpert proceeds to query the database (DB) for specific details pertaining to the corresponding regulations. An augmented query, enriched with the obtained details, is then dispatched to ChatGPT, allowing users to receive answers based on the comprehensive information provided. The example is illustrated in \autoref{fig:workflow1}
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.75\linewidth]{Screenshot 2023-12-20 at 4.31.17 PM.png}
+
+    \includegraphics[width=0.75\linewidth]{Screenshot 2023-12-20 at 4.31.28 PM.png}
+  \caption{the workflow between KRXpert and GPT only navigating in the regulation}
+    \label{fig:workflow1}
+\end{figure}
+
+In instances where regulations mention the specifics are delineated in the enforcement rule, the user will notice this in the return. If the user submits a follow-up query with a specific expression, KRXpert  examines the enforcement rule, an additional function is activated to handle the user's inquiry comprehensively. 
+
+Given that regulatory documentation does not explicitly specify information regarding the index of the relevant enforcement rule, the procedure for looking for the enforcement rule index is as below; Initially, we conduct a search for the enforcement rule index that incorporates the regulation index within its content. Due to token limitations, minimizing context in the augmented prompt is crucial. To obtain clues about the appropriate enforcement rule for our query, we leverage the capability of GPT in this regard. As we transmit a list comprising the titles of qualifying enforcement rules,  analogous to the earlier recommendation of regulation indexes, our interaction with GPT provides a return in the form of a list. Subsequently, with augmentation utilizing the context provided by the recommended list, we formulate the final query. The {\autoref{fig:workflow2} illustrates the case of exploring the enforcement rule.
+\begin{figure}
+    \centering
+    \includegraphics[width=0.75\linewidth]{Screenshot 2023-12-20 at 4.31.42 PM.png}
+
+    \centering
+    \includegraphics[width=0.75\linewidth]{Screenshot 2023-12-20 at 4.32.03 PM.png}
+    \caption{the workflow between KRXpert and GPT with additional investigation into the enforcement rules}
+    \label{fig:workflow2}
+\end{figure}
+
+\subsection{Answer Generation}
+In the development of our answer generation framework, we first focus on Relevant Context Retrieval (Section 2.3). This process begins with the strategic use of GPT-3.5 to identify and rank the most pertinent articles from the 'KOSPI Market Business Regulation' Table of Contents, addressing the inefficiency of consulting the entire book for specific inquiries. To enhance precision, we propose creating an augmented Table of Contents with detailed descriptions for each article. This refinement, combined with adjusting the parameter K (the number of top articles selected), aims to improve relevance and accuracy, although it's constrained by the model's capacity to process article volume. Next, in the Augmented Prompt Formulation phase(Section 2.4), KRXpert utilizes the retrieved regulation indices to query the database for detailed regulation content. This enriched information forms the basis of an augmented query dispatched to ChatGPT. The system is designed to handle complex queries, including those related to enforcement rules, by conducting a targeted search for relevant enforcement rule indices and minimizing context in the prompt due to token limitations. This dual-phase approach, combining enhanced context retrieval with sophisticated prompt formulation, ensures that users receive comprehensive and pertinent responses to their regulatory inquiries.
+
+The combination of these two phases, both heavily reliant on the art and science of prompt engineering, ensures that users are provided with answers that are not only accurate and relevant but also detailed and tailored to the specification of regulatory documentation. This approach underscores the significance of well-designed prompts as a cornerstone in the generation of high-quality, contextually rich responses.
+
+Our best prompting strategy for Relevant Context Retrieval phase exemplifies the art of precision and clarity in prompt engineering, which is crucial for effective information retrieval using GPT-3.5. This strategy is ingeniously structured in two parts:
+
+(Part 1) System Instruction: The prompt begins with a clear, directive message to the system, emphasizing its role as a 'helpful assistant' with the specific task of selecting the top {topK} article indices. This instruction sets a clear boundary for the assistant's role, focusing solely on the task of identifying relevant articles without any extraneous commentary. This directive nature of the prompt ensures that GPT-3.5 remains focused on the task at hand, reducing the likelihood of irrelevant or off-topic responses.
+
+(Part 2) User Query Specification: The second part of the prompt, framed as a 'user' query, is where the context and the specific query are presented. This structure mimics a real-world interaction, where a user poses a question based on a given context document. The prompt meticulously specifies that the response should be a list of indices in descending order of relevance, encapsulated in an easy-to-understand format (e.g., [12, 36, 82, ...]). This format is not only user-friendly but also aligns perfectly with the data processing capabilities of downstream systems, facilitating seamless integration into further stages of the answer generation process.
+
+After that, the two-step strategy in the Augmented Prompt Formulation phase of KRXpert illustrates a meticulous and effective approach to extracting detailed and relevant answers from complex regulatory documents. This approach is critical in ensuring that the responses provided are not only accurate but also contextually rich and directly applicable to the user's queries.
+
+(Step 1) Target Article Detail Retrieval: In the first step, the prompt is carefully crafted to direct GPT-3.5 to provide answers based on the details of specific KOSPI market business regulation articles. The system instruction is straightforward, positioning GPT-3.5 as a dedicated assistant for answer retrieval. The user query then clearly stipulates the use of a particular source document, ensuring that the assistant focuses on this predefined context. The requirement to specify the reference number as (Market Business Regulation §[reference number]) is a strategic move. It not only ensures precision in citing sources but also aligns with standard legal referencing styles, making the response more understandable and professionally relevant. Additionally, the instruction to omit mention of referred Enforcement Rules unless they are directly relevant to the query helps in maintaining focus and avoiding unnecessary complexity in the response.
+
+(Step 2) Enforcement Rules Detail Retrieval: The second step extends the querying process to the relevant Enforcement Rules documents. This step is crucial for queries where detailed regulatory implementation details are sought. Again, the prompt is clear and directive, guiding GPT-3.5 to provide answers based on these specific documents. The formatting requirement for citing references (Enforcement Rules of Market Business Regulation §[reference number]) mirrors the professional legal style and maintains consistency with the previous step. This step ensures that if the primary regulation articles do not sufficiently address the user's query, the additional context from the Enforcement Rules can fill in the gaps, providing a more comprehensive and nuanced response.
+
+These two steps together form a robust framework for extracting highly specific and relevant information from complex legal documents. By precisely guiding GPT-3.5 through structured prompts, KRXpert effectively leverages the AI's capabilities to navigate intricate regulatory texts. This strategy not only enhances the accuracy of the responses but also ensures that they are presented in a format that is both professional and easy to understand, demonstrating the critical role of well-designed prompts in the field of AI-assisted regulatory consultation.
+
+
+\subsection{Integration within a Streamlit framework}
+In the emerging field of conversational AI, the implementation of KRXpert architecture, particularly integrated within a Streamlit framework, represents a significant advancement in interactive technology. KRXpert enhances its responses by retrieving relevant information from a large corpus of KRX regulations, with the simplicity and interactivity of Streamlit, an open-source app framework. The core of this integration lies in the seamless melding of OpenAI's ChatGPT with Streamlit's user-friendly interface, enabling the development of a more responsive, knowledgeable, and user-centric chatbot. This approach not only improves the KRXpert's ability to provide accurate and contextually relevant responses but also significantly enhances the user experience by offering a more intuitive and engaging interaction platform.
+
+\begin{figure}
+    \centering
+    \includegraphics[width=1\linewidth]{Demo.png}
+    \caption{Demonstration with Streamlit}
+    \label{fig:Streamlit}
+\end{figure}
+
+
+\section{Performance}
+\subsection{Evaluation}\label{subsec:eval}
+\noindent \textbf{Methods} 
+In order to quantitatively measure KRXpert's performance, 100 true/false (T/F) questions are generated using GPT-3.5 based on the KOSPI Market Business Generation. The procedure for generating each question is as follows: First, we select an article to base a question on by randomly sampling from a list of indices from the KOSPI Market Business Generation. Next, we decide whether the question should be true or false, with a 50\% chance for each, to avoid any bias towards one particular answer. Finally, we use GPT-3.5 to generate a T/F question based on the selected article, ensuring it corresponded with the predetermined answer. Prompt engineering techniques are employed to ensure the questions were generated in a uniform format. Following this protocol, we generate 100 T/F questions and subsequently evaluated KRXpert's performance.\\
+
+\begin{table}[h]
+  \caption{Evaluation results on 100 GPT-generated T/F questions based on KOSPI Market Business Regulation}
+  \label{tab:result}
+\begin{tabular}{cllc}
+\toprule
+Model                    & \multicolumn{2}{l}{Response Type} & Count       \\ \hline
+\multirow{2}{*}{GPT-4}   & \multicolumn{2}{l}{Correct}       & 56          \\
+                         & \multicolumn{2}{l}{Incorrect}     & 44          \\
+                         &   & \textit{Wrong Answer}         & \small 41 (93.2\%)  \\                        
+                         &   & \textit{Refuse to Answer}     & \small 3 (6.8\%) \\ \midrule
+\multirow{2}{*}{KRXpert} & \multicolumn{2}{l}{Correct}       & 81          \\
+                         & \multicolumn{2}{l}{Incorrect}     & 19          \\
+\multicolumn{1}{l}{}     &   & \textit{Failed Reference}     & \small5 (26.3\%)  \\
+\multicolumn{1}{l}{}     &   & \textit{Incorrect Reference}  & \small 6 (31.6\%)  \\
+\multicolumn{1}{l}{}     &   & \textit{Wrong Interpretation} & \small8 (42.1\%) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\noindent \textbf{Results}
+Table~\ref{tab:result} presents the evaluation results on 100 GPT-generated true/false questions based on the KOSPI Market Business Regulation. We use GPT-4 as a comparison baseline to evaluate the performance of KRXpert. GPT-4 is requested to answer our T/F questions without any context information. We find that while GPT-4 achieves 56\% accuracy, slightly better than random selection (50\%), KRXpert shows 81\% accuracy, significantly higher than GPT-4. We discover that most questions require specific domain knowledge of KOSPI, which GPT-4 is unlikely to possess. GPT-4 makes guesses based on a general understanding of market regulations worldwide, which leads to difficulty in achieving high accuracy in our questions. While it is impossible for GPT-4 to answer correctly with certainty without additional information, GPT-4 could only avoid answering 3 questions (Refuse to Answer), indicating a tendency toward hallucination.
+
+While KRXpert correctly guesses most questions, we identify three main types of cases where KRXpert fails. The first is ‘Failed Reference’, where KRXpert answers without referring to any article clauses, which it is designed to avoid but still occurs. This accounts for 26.3\% of incorrect answers and can be mitigated by improving prompt engineering to force specific article references, thus avoiding hallucination based on general knowledge. The second is ‘Incorrect Reference’, occurring when KRXpert refers to some articles but the wrong ones. This represents 31.6\% of the cases and is likely due to insufficient information in the ‘Table of Contents’ during relevant context retrieval. Providing summaries or more specific article information could resolve this issue. Finally, ‘Wrong Interpretation’ accounts for 42.1\% of cases, where KRXpert refers to the correct articles but guesses incorrectly. This issue can be addressed by improving prompt engineering, using more powerful foundation models, or considering model finetuning.
+
+Overall, KRXpert significantly outperforms GPT-4, showing great potential for enhanced performance with proper modifications. Addressing issues like 'Failed Reference', 'Incorrect Reference', and 'Wrong Interpretation' through refined prompt engineering and improved context retrieval could further boost its accuracy, underscoring its evolving capabilities in specialized domains.
+
+
+
+\subsection{Response Examples}
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=1\linewidth]{Response Example 1.png}
+    \caption{Q1 - What is the quotation receiving hours?}
+    \label{fig:Q1}
+\end{figure}
+
+There are some examples of chatting with KRXpert. The first one in \autoref{fig:Q1} involves KRXpert's response to an inquiry about the quotation receiving hours for a financial market. Drawing upon specific stipulations from the KRX regulation documents, KRXpert provided a clear and comprehensive explanation. It delineated the quotation hours as outlined in the Enforcement Rules, distinguishing between regular sessions, pre-hours, and after-hours trading times. And the query of second example in \autoref{fig:Q2} is a kind of true or false question and following KRXpert's response, grounded in the specified article of the Market Business Regulation, accurately clarifies that selling stocks acquired through the exercise of convertible bonds does not constitute a short sale, thereby offering precise guidance in line with KRX regulations. Also, KRXpert efficiently addresses queries regarding the KOSPI market by providing succinct explanations on the obligations of members receiving covered short sell orders(\autoref{fig:Q3}) and the limits on quotation prices(\autoref{fig:Q4}), directly referencing the pertinent sections of the Market Business Regulation document.
+
+These responses not only showcased the KRXpert's ability to interpret and convey regulatory information accurately but also highlighted its potential as a valuable tool for academic research on automated responses in regulatory environments.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=1\linewidth]{Response Example 2.png}
+    \caption{Q2 - Is selling stocks to be acquired by the right exercise of convertible bonds considered as short sale?}
+    \label{fig:Q2}
+\end{figure}
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=1\linewidth]{Response Example 3.png}
+    \caption{Q3 - What is the member's obligation when receiving covered short sell order?}
+    \label{fig:Q3}
+\end{figure}
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=1\linewidth]{Response Example 4.png}
+    \caption{Q4 - What are limits on quotation prices in KOSPI market?}
+    \label{fig:Q4}
+\end{figure}
+
+
+\section{Discussion}
+
+\subsection{Design Consideration}
+
+The following are considerations taken into account while implementing the KRXpert service, including an analysis of the reasons for the high accuracy achieved by KRXpert. \\
+
+\noindent \textbf{Garbage in, Garbage out} means that incorrect or low-quality input always results in poor output, and is the most critical principles in data science. Therefore, quality management of the documents in the DB retrieved by RAG is a highly essential and crucial area. Fortunately, the KRX regulations and enforcement rules used in KRXpert are actual legal texts, inherently of very high-quality data. Because the laws in South Korea are scrutinized and crafted over extended periods by numerous experts, National Assembly members with backgrounds as former judges, prosecutors, and lawyers, in Legislation and Judiciary Committee. \\
+
+\noindent \textbf{Legal system} of South Korea is based on the Civil Law legal system. Unlike the United States, which has adopted a case-based common law system, South Korea follows a code-based civil law legal system, making it a valid approach to refer to legal texts for providing legally accurate answers.
+
+If developing a similar service in the United Kingdom or the United States, it is anticipated that a fine-tuning approach based on judicial precedents from the Supreme Court would be more suitable than the RAG-based architecture chosen by KRXpert.\\
+
+\noindent \textbf{The choice of DB Type} for retrieval was also a significant consideration. A vector DB involves encoding legal articles using LLM encoder, storing, and retrieving relevant knowledge. The encoder utilizes in-parameter information obtained in the pre-training stage. On the other hand, the text-based DB adopted by KRXpert involves preprocessing legal articles appropriately and storing them in their original text-form for retrieval.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=1\linewidth]{db_comparison.pdf}
+    \caption{Text-based DB Vs Vector DB}
+    \label{fig:db_comparison}
+\end{figure}
+
+However, there is the Void for Vagueness in law. It is a principle that the legal system should be clearly defined using unambiguous terms to ensure that the general public can understand the law. Therefore, the knowledge needed to provide legally accurate answers is explicitly stated in the legal articles and is not implicit. Therefore, it was considered that a text-based DB would be more suitable than a vector DB where knowledge is encoded.
+
+Furthermore, because of the civil law legel system in South Korea, when judges interpret the law to make rulings, they must strictly adhere to the legal provisions. Introducing general common sense beyond the legal text is not readily accepted in South Korea. Taking these factors into account, a vector DB that incorporates knowledge beyond legal provisions during the encoding process of articles may be not suitable.
+
+As observed in the evaluation (\ref{subsec:eval}), while KRXpert demonstrates a high accuracy of 81\%, examining incorrectly answered questions reveals a relatively balanced ratio of about 6:4 between cases where the error stemmed from incorrect retrieval and those where the issue occurred during the final answer generation, even though the retrieval was correct. This fact doesn't necessarily refute the hypothesis that inaccuracy of KRXpert is due to the performance of GPT-3.5 itself, rather than the text-base DB. Therefore we believe that adopting a text-based DB was more appropriate. Subsequent research comparing the performance with a vector DB could provide a more accurate assessment.
+
+\subsection{Future Works}
+
+There are three limitations, corresponding future works and a further discussion for the possibility of expansion to other fields.\\
+
+\noindent \textbf{Prompt Engineering} is one of the weaknesses of utilizing APIs of GPT model. It is a well-known problem of LLMs being sensitive to prompts. Our implementation is based on elaborate prompt engineering for GPT-3.5 which requires structured answers of articles such as specific index to refer to and following enforcement rules. This means that the prompts are completely set for the answer of GPT-3.5, therefore a situation of a developed model generating more kind and complex answers getting out of desired structure could be happened. One easy way to to address this problem is periodic research for the state-of-the-art language model and developing newly tuned prompts to generate desired answers if we replace the model to a novel one. A different and fundamental solution that can be applied automatically to all models is attaching learnable and parameterized prompts to each step of query retrievals. By attaching some layers for embedding vector output regarding suitable prompts, the layers would learn new prompts automatically to generate desired answer whenever the basis model is changed. However, this method cannot be realized while using APIs of GPT as it is now, because the APIs only accept natural language text as an input.\\
+
+\noindent \textbf{Chunk Size} is another limitation of retrievals. The entire structure needs at least two retrievals and keep appending relevant regulations and sometimes enforcement rules as well. These retrievals continuously make internal queries for the next retrieval longer, which can exceed the maximum input chunks that API allows. For example, GPT-3.5 API requires at most 4096 chunks which correspond to 5 or 6 pages of pdf. However, we demands top-k relevant article indices for the first retrieval query and append all contents of them for the next internal query by asking the model refer to each article for the reasoning. The situation regarding articles rarely becomes a problem, but it becomes serious for enforcement rules. The retriever scans all enforcement rules if the previous output includes the case stipulated in the enforcement rules. The regulation articles do not indicate a specific index of enforcement rule to refer to, therefore we must append all enforcement rules containing the index of given article regardless of the context of initial query. This makes the last internal query much longer so that it often exceeds 4096 chunks during demonstrations. The future work to address this problem is split each article into more fine-grained chunks as clauses. This process would change the schema of relational data to add a dependency between articles and clauses.\\
+
+\noindent \textbf{Iterative RAG} is the last limitation we think. As we mentioned above, the entire model requires multiple sequential requests to GPT-3.5. It is permissible with a few demonstrations, however it may not be scalable for a large number of users and queries. Also, there is a problem of increasing cost with a better model. For example, the pricing of GPT-4 and GPT-3.5 Turbo is as \autoref{tab:price}. If we replace the model to GPT-4 for the better quality, the cost gets 30 times expensive. It is obvious that all users would not accept this amount of price advance. For this limitation, the more usage will produce the more demands of building our own specialized language model. In addition, there is a problem of latency regarding simultaneous and iterative queries with APIs of GPT which can be a bottleneck of obtaining outputs so that more specialized and smaller retriever or language model is needed.\\
+
+\noindent\textbf{Other legal institutions} can be distinguishing future works to expand practical experiences of our methodology. Throughout the entire data flow, every single phase(i.e., DB construction or Augmented prompt formulation, etc.) is encapsulated as a separate module. The only thing to do for applying our method to other fields is to identify characteristics of documents on those institutions. Then we can just substitute the corresponding variables and patterns inside each module. This can be done as parallelized tasks, therefore there is a good chance for expanding to any legal institutions which provide standardized documents with simple plug-and-play of the modules.
+
+\begin{table}[h]
+  \caption{Price comparison between GPT-4 and GPT-3.5 Turbo.}
+  \label{tab:price}
+  \begin{tabular}{ccc}
+    \toprule
+    Model & Input Price & Output Price\\
+    \midrule
+    gpt-4 & \$ 0.03 / 1K tokens &\$ 0.06 / 1K tokens \\
+    \begin{tabular}{@{}c@{}}gpt-3.5-turbo- \\ 1106\end{tabular} & \$ 0.001 / 1K tokens & \$ 0.002 / 1K tokens\\ 
+    
+  \bottomrule
+\end{tabular}
+\end{table}
+
+\section{Conclusion}
+We proposed a novel chatbot structure KRXpert to obtain accurate information of KRX market with rational construing from LLM. We use sequential retrieval queries to augment relevant articles and enforcement rules. These relevant phrases are solely chosen by the LLM(i.e., GPT-3.5) according to its own logical reasoning. Based on the fact that regulations and laws are thoroughly designed without any logical faults, the problem of hallucination can be easily prevented. KRXpert consists of separated modules so that maintenance and development processes can be implemented efficiently. In addition, the retrieval queries utilize chain-of-thoughts to deepen their scope from title to enforcement rule. Our method is specialized for the given documents only which makes it more reliable, provides self-generated evaluation tool and shows adequate accuracy for the actual evaluation experiment.\\
+In the process of designing the architecture and implementing KRXpert, with the aim of providing accurate legal information, we conscientiously considered various aspects of South Korea's legislative and judicial systems. These considerations have yielded positive results, high accuracy. With improvements such as prompt engineering, document preprocessing, and lightweighting the retrieval model, we anticipate an even better service. Moreover, the KRXpert model, with little fundamental modification, can potentially be expanded and applied to financial services that provide English legal documents. Furthermore, our methodology may be applicable to the development of QA chatbots for general Korean legal regulations and beyond.
+
+%\clearpage
+
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{sample}
+
+\end{document}
+\endinput
